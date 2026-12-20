@@ -83,9 +83,9 @@ Without the timer, the same pass by hand is `cd app && node scripts/coaia-sync.m
 ## Backups of the local Postgres — installed on gaia 2026-10-31
 
 Neon kept backups for us; since Asterion runs on its own Postgres (`docker/compose.yml`,
-volume `asterion-postgres-data`), `asterion-pg-backup.timer` does it: every night at 03:15,
+volume `asterion-postgres-data`), `asterion-pg-backup.timer` does it: every four hours from 03:15,
 `scripts/ops/asterion-pg-backup.sh --verify` writes a `pg_dump -Fc` of every Asterion database to
-`/srv/miadi/backups/asterion/<db>-<yymmddHHMM>.dump` with its `.sha256`, keeps the newest 14,
+`/srv/miadi/backups/asterion/<db>-<yymmddHHMM>.dump` with its `.sha256`, keeps the newest 42 (seven days),
 then restores the newest into a throwaway database and compares the row count of every table.
 At 03:34 `miadi-data-backup.timer` archives `/srv/miadi` to `/g`, and the offsite timer copies
 that archive off the host, so each dump travels with them.

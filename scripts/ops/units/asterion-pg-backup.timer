@@ -1,8 +1,8 @@
 [Unit]
-Description=Asterion: a nightly dump before gaia's own backup (miadi-data-backup, 03:34) carries /srv/miadi to /g
+Description=Asterion: a dump an hour before each round of miadi-host-carry, and before miadi-data-backup at night
 
 [Timer]
-OnCalendar=*-*-* 03:15
+OnCalendar=*-*-* 03/4:15
 Persistent=true
 
 [Install]
