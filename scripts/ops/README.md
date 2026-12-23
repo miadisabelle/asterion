@@ -28,11 +28,18 @@ rebuilding the host. These scripts assume it has run at least once.
 
 ```bash
 ./scripts/ops/rebuild.sh                      # build + restart + verify
-./scripts/ops/rebuild.sh --pull               # git pull --ff-only, pnpm install, build, restart
+./scripts/ops/rebuild.sh --pull               # git pull --ff-only, pnpm install (pinned pnpm, the tree's store), build, restart
 ./scripts/ops/rebuild.sh --packages           # also build packages/asterion (tsc → dist/)
 ./scripts/ops/rebuild.sh --no-restart         # build only; the old build keeps serving
 ./scripts/ops/rebuild.sh --stop-first         # down during the build instead of after
 ```
+
+`--pull` and `--install` install with the pnpm `app/package.json` names (`packageManager`,
+pnpm 11.24.0: the pnpm on PATH, 10 or later, runs that version) and from the store the
+installed tree records in `app/node_modules/.modules.yaml` (on gaia `/a/.pnpm-store/v10`).
+The lockfile is installed as committed (`--frozen-lockfile`), and nothing waits for a
+terminal. Before 2026-12-22 the pnpm on PATH and its own store were used, and the install
+stopped asking to rebuild `node_modules` (miadisabelle/asterion#26).
 
 Default order is **build, then restart** — the old build serves while the new one
 compiles, so the swap costs one restart instead of a whole build's worth of

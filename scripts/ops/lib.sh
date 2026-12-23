@@ -66,6 +66,18 @@ pnpm_bin() {
   return 1
 }
 
+# The store app/node_modules was installed from, as pnpm recorded it, without the
+# layout suffix pnpm adds itself (/a/.pnpm-store/v10/v11 → /a/.pnpm-store/v10).
+# pnpm rebuilds node_modules from scratch when it is given another store, and with
+# no terminal it stops instead (miadisabelle/asterion#26), so an install names it.
+tree_store() {
+  local yaml="${APP_DIR}/node_modules/.modules.yaml" dir
+  [ -f "$yaml" ] || return 1
+  dir=$(sed -n -E 's/^[[:space:]]*"?storeDir"?:[[:space:]]*"?([^",]+)"?,?[[:space:]]*$/\1/p' "$yaml" | head -1)
+  [ -n "$dir" ] || return 1
+  echo "${dir%/v[0-9]*}"
+}
+
 # curl already prints 000 via -w when it cannot connect, so the fallback must
 # REPLACE that output, never append to it — `|| echo 000` yields "000000",
 # which is not "000" and silently satisfies every wait loop.

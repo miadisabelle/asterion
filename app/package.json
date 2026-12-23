@@ -2,6 +2,7 @@
   "name": "asterion",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@11.24.0",
   "scripts": {
     "dev": "next dev --port ${PORT:-3336}",
     "build": "node scripts/check-write-gates.mjs && node scripts/check-read-gates.mjs && next build",
