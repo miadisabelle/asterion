@@ -59,8 +59,12 @@ if [ "$STOP_FIRST" = 1 ] && unit_installed; then
 fi
 
 if [ "$DO_INSTALL" = 1 ]; then
-  step "pnpm install"
-  (cd "$APP_DIR" && "$PNPM" install)
+  # app/package.json names the pnpm (packageManager), and any pnpm 10 or later on PATH runs
+  # that version. The store is the one the installed tree came from, and the lockfile is
+  # installed as committed. No question is asked: a purge pnpm still needs is done and shown.
+  STORE=$(tree_store || true)
+  step "pnpm install ($(cd "$APP_DIR" && "$PNPM" --version)${STORE:+, store ${STORE}})"
+  (cd "$APP_DIR" && "$PNPM" install --frozen-lockfile --config.confirmModulesPurge=false ${STORE:+--store-dir "$STORE"})
 fi
 
 step "next build"
