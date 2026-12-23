@@ -183,6 +183,7 @@ async function sync(sql) {
       const { key, skipped, plan, notes = [], result, dryRun } = await syncProject(sql, project, fetched)
       for (const n of notes) console.log(`${key}: ${n}`)
       if (skipped) { console.log(`${key}: ${skipped}`); continue }
+      for (const m of plan.missionProblems ?? []) console.log(`${key}: ${m.chartId} breaks the Mission rules: ${m.problems.join('; ')}`)
       const line = `${key}: ${plan.counts.tensions} chart(s), ${plan.counts.action_steps} step(s), ${plan.counts.narrative_beats} beat(s)`
       if (dryRun) { console.log(`${line}  (dry run)`); continue }
       if (result.unchanged) { console.log(`${line} — nothing to write`); continue }

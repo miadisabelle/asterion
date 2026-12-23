@@ -29,11 +29,13 @@
 //   every chart              → project_tensions
 
 import { createHash } from 'node:crypto'
-// The package that writes these files owns how they are read. Classification —
-// which line is an entity, a relation, or a legacy beat — comes from its contract,
-// so a dialect it learns is one Asterion reads without a change here.
-import { parseStore, getWork } from 'coaia-narrative/contract'
+// The chart contract owns how these files are read. Classification — which line is
+// an entity, a relation, or a legacy beat — comes from the wheel's stc contract, which
+// coaia-narrative, the Miadi connector and the wheel itself also read, so a dialect it
+// learns is one Asterion reads without a change here.
+import { parseStore, getWork, missionProblems } from '@medicine-wheel/ontology-core/stc-contract'
 import { delayHistoryCount, delayRecordOf, isOpenDelay, isOwed, publicDelay } from './delayed-resolution.mjs'
+import { holdersOf } from './chart-holders.mjs'
 
 export const SYSTEM = 'coaia-narrative'
 /** Raise when the mapping changes, so every project re-projects on its next pass. */
@@ -45,7 +47,10 @@ export const SYSTEM = 'coaia-narrative'
 // 8: a thread the record no longer draws, its root chart now in another family, is marked superseded.
 // 9: a step keeps its delayed resolution (status 'delayed' while open, the record without its
 //    session in metadata), and a chart thread with an open delay says so in metadata.delaying (ep297).
-export const MAPPER_VERSION = 9
+// 10: the contract is read from @medicine-wheel/ontology-core, and a chart keeps its steward, co-stewards
+//    and Missions in metadata, each Mission without its session, with missionProblems when a rule breaks
+//    (stc contract 2, miadisabelle/asterion#24).
+export const MAPPER_VERSION = 10
 export const KEY_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/
 export const sourceFor = (key) => `${SYSTEM}:${key}`
 
@@ -161,7 +166,7 @@ export function planProjection(input, { file = null, now = Date.now() } = {}) {
   const of = (type) => entities.filter((e) => e.entityType === type)
   const chartIdOf = (e) => (typeof e.metadata.chartId === 'string' && e.metadata.chartId) || e.name.replace(/_chart$/, '')
   const telescopeStepId = (childChartId) => `telescope:${childChartId}`
-  // The chart's work, as the contract counts it (getWork, coaia-narrative 0.21): flat
+  // The chart's work, as the contract counts it (getWork): flat
   // steps, a flat step that opened into a child chart carrying childChartId (whichever
   // side wrote the link), and child charts no step stands for.
   const workOf = new Map(of('structural_tension_chart').map((e) => [chartIdOf(e), getWork(store, chartIdOf(e))]))
@@ -213,6 +218,7 @@ export function planProjection(input, { file = null, now = Date.now() } = {}) {
     const done = steps.filter((s) => s.metadata.completionStatus === true).length + children.filter((w) => w.completed).length
     const total = steps.length + children.length
     const beats = of('narrative_beat').filter((b) => b.metadata.chartId === chartId)
+    const problems = missionProblems(e)
     const chart = {
       chartId,
       entityName: e.name,
@@ -232,6 +238,9 @@ export function planProjection(input, { file = null, now = Date.now() } = {}) {
       sourceActionStepId: asText(e.metadata.sourceActionStepId) ?? stepForChild.get(chartId) ?? (parentOf(chartId) ? telescopeStepId(chartId) : null),
       elementsOfPerformance: Array.isArray(e.metadata.elementsOfPerformance) ? e.metadata.elementsOfPerformance : [],
       github: githubOf(e.metadata),
+      // Who holds the chart and the Missions on it (chart-holders.mjs), only the keys the record has.
+      ...holdersOf(e.metadata),
+      ...(problems.length ? { missionProblems: problems } : {}),
       steps: steps.map((s, i) => {
         const telescopedToChartId = work.find((w) => w.id === s.name)?.childChartId ?? asText(s.metadata.telescopedToChartId)
         const delay = delayOf(s, telescopedToChartId, s.metadata.completionStatus === true)
@@ -327,6 +336,8 @@ export function planProjection(input, { file = null, now = Date.now() } = {}) {
     file,
     // Lines the package contract does not read as any record.
     skipped: store.skipped,
+    // Charts whose Missions break the contract's rules, with what breaks.
+    missionProblems: charts.filter((c) => c.missionProblems).map((c) => ({ chartId: c.chartId, problems: c.missionProblems })),
     charts,
     threads,
     entities,
@@ -342,6 +353,13 @@ export function planProjection(input, { file = null, now = Date.now() } = {}) {
       relations: relations.length,
     },
   }
+}
+
+/** What a tension row keeps of who holds its chart: the keys the chart has, nothing else. */
+export function holderMetadata(chart) {
+  const out = {}
+  for (const k of ['steward', 'coStewards', 'mission', 'missionHistory', 'missionProblems']) if (chart[k] !== undefined) out[k] = chart[k]
+  return out
 }
 
 // ---------- the registry ----------
@@ -528,6 +546,7 @@ export async function applyProjection(sql, plan, { project, actor, whole = true,
         c.github.projectId, c.github.itemId, JSON.stringify(c.github.syncState),
         JSON.stringify({
           elementsOfPerformance: c.elementsOfPerformance,
+          ...holderMetadata(c),
           source: { system: SYSTEM, key, file: plan.file, entity: c.entityName, hash: prior.get(c.chartId)?.hash ?? null },
         }),
       ]
