@@ -204,7 +204,7 @@ export async function getEntities(filters: {
   const query = `SELECT * FROM asterion.entities ${whereClause} ORDER BY created_at DESC`
 
   const result = await sql.query(query, params)
-  // A delayed step's session (host, directory, tmux pane, resume command) is for writers only.
+  // The session of a delayed step or of a Mission (host, directory, tmux pane, resume command) is for writers only.
   if (seesPrivate(viewer)) return result as Entity[]
   return (result as Entity[]).map((e) => publicEntity(e) as Entity)
 }

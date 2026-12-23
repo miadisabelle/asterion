@@ -7,6 +7,7 @@ import { useTension, updateTension, createActionStep } from '@/lib/asterion/hook
 import { AppShell } from '@/components/asterion/app-shell'
 import { PhaseBadge, StatusBadge, LayerBadge, EdgeTypeBadge, StepDelay } from '@/components/asterion/badges'
 import { ProvenanceBadges } from '@/components/asterion/provenance'
+import { HeldByCard } from '@/components/asterion/chart-holders'
 import { TensionCard } from '@/components/asterion/tension-card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -379,6 +380,9 @@ export default function TensionDetailPage({ params }: { params: Promise<{ id: st
 
         {/* Sidebar */}
         <div className="space-y-6">
+          {/* The person who holds this chart, and the Missions on it */}
+          <HeldByCard metadata={tension.metadata} projected={Boolean(tension.external_source?.startsWith('coaia-narrative:'))} />
+
           {/* The agent that keeps this chart, and a writer's steer to it */}
           <KeeperCard tensionId={tension.id} seats={data?.seats ?? []} />
 

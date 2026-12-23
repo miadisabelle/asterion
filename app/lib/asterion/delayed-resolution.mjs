@@ -20,6 +20,8 @@
 // Plain ESM with no node imports, so the mapper, the data layer and the pages
 // share it.
 
+import { withoutMissionSessions } from './chart-holders.mjs'
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
@@ -104,10 +106,10 @@ export function withoutDelaySessions(metadata) {
   }
 }
 
-/** An entity row as a viewer who may not see private data receives it. */
+/** An entity row as a viewer who may not see private data receives it: no delay's session, no Mission's. */
 export function publicEntity(entity) {
   if (!isObject(entity) || !isObject(entity.metadata)) return entity
-  const metadata = withoutDelaySessions(entity.metadata)
+  const metadata = withoutMissionSessions(withoutDelaySessions(entity.metadata))
   return metadata === entity.metadata ? entity : { ...entity, metadata }
 }
 
